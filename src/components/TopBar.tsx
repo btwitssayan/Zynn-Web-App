@@ -19,7 +19,7 @@ export function TopBar({ inner, onMenu }: { inner?: boolean; onMenu?: () => void
   const back = useBack()
   return (
     <header className="relative flex h-[72px] items-center gap-2.5 px-5 py-3.5">
-      {inner ? (
+      {inner && !onMenu ? (
         <>
           <LiquidGlassCard press className="h-11 w-11 shrink-0" borderRadius="999px" distortion="sm" tint="rgb(255 255 255 / 0.1)">
             <button className="rb h-full w-full" aria-label="Back" onClick={back}>

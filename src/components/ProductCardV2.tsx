@@ -14,6 +14,7 @@ interface Props {
   image?: string
   qty?: number
   index?: number
+  visitLabel?: string
   onOpen?: () => void
   onAdd?: () => void
   onInc?: () => void
@@ -26,7 +27,7 @@ const stop = (fn?: () => void) => (e: MouseEvent) => {
   fn?.()
 }
 
-export function ProductCardV2({ title, size, price, store, kind, tag, image, qty = 1, index = 0, ...on }: Props) {
+export function ProductCardV2({ title, size, price, store, kind, tag, image, qty = 1, index = 0, visitLabel = 'Visit', ...on }: Props) {
   const selected = kind === 'added' || kind === 'picked'
   const tagClass = tag === 'In reel' ? 'stk reel' : tag === 'Cheaper' ? 'stk cheap' : 'stk blk'
   const onKey = (e: KeyboardEvent) => {
@@ -79,7 +80,7 @@ export function ProductCardV2({ title, size, price, store, kind, tag, image, qty
       )}
       {kind === 'visit' && (
         <button className="vs gap-1" onClick={stop(on.onVisit)}>
-          Visit <Icon name="arrowUpRight" size={12} strokeWidth={2.2} />
+          {visitLabel} <Icon name="arrowUpRight" size={12} strokeWidth={2.2} />
         </button>
       )}
       {kind === 'oos' && <span className="oos">Out of stock</span>}

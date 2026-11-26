@@ -30,7 +30,17 @@ export function OnlineStores({
   const listId = useId()
   if (!stores.length) return null
 
-  const [best, ...rest] = stores
+  // The brand's own Shopify storefront always leads as "Buy now"; the
+  // cheapest of the remaining stores (already shown first before this
+  // change) stays visible right under it, and everything else folds away.
+  const shopifyIndex = stores.findIndex((s) => s.store === 'Brand website')
+  const shopify = shopifyIndex >= 0 ? stores[shopifyIndex] : null
+  const nonShopify = shopify ? stores.filter((_, i) => i !== shopifyIndex) : stores
+
+  const lead = shopify ?? nonShopify[0]
+  const second = shopify ? nonShopify[0] : nonShopify[1]
+  const shown = new Set([lead, second].filter((s): s is OnlineStore => !!s))
+  const rest = stores.filter((s) => !shown.has(s))
   const count = stores.length
 
   return (
@@ -48,19 +58,37 @@ export function OnlineStores({
 
       <div className="pr-lead">
         <div className="pr-lead-copy">
-          <Price value={inr2(best.price)} className="pr-lead-amt" />
+          <Price value={inr2(lead.price)} className="pr-lead-amt" />
           <span className="pr-lead-store">
             <span className="pr-logo">
-              <StoreLogo store={best.store} fallback={best.logo} />
+              <StoreLogo store={lead.store} fallback={lead.logo} />
             </span>
-            <span className="truncate">at {best.store}</span>
+            <span className="truncate">at {lead.store}</span>
           </span>
         </div>
-        <button className="pr-visit pr-visit-out" onClick={() => onVisit(best.store)}>
-          Visit store
+        <button className="pr-visit pr-visit-out" onClick={() => onVisit(lead.store)}>
+          {lead === shopify ? 'Buy now' : 'Visit store'}
           <Icon name="arrowUpRight" size={16} strokeWidth={2.4} />
         </button>
       </div>
+
+      {second && (
+        <div className="pr-lead">
+          <div className="pr-lead-copy">
+            <Price value={inr2(second.price)} className="pr-lead-amt" />
+            <span className="pr-lead-store">
+              <span className="pr-logo">
+                <StoreLogo store={second.store} fallback={second.logo} />
+              </span>
+              <span className="truncate">at {second.store}</span>
+            </span>
+          </div>
+          <button className="pr-visit pr-visit-out" onClick={() => onVisit(second.store)}>
+            Visit store
+            <Icon name="arrowUpRight" size={16} strokeWidth={2.4} />
+          </button>
+        </div>
+      )}
 
       {rest.length > 0 && (
         <>

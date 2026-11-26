@@ -158,6 +158,7 @@ export default function Home({ reelId }: { reelId: ReelId }) {
                         image={p.image}
                         kind={kindOf(c.id)}
                         qty={app.qtyOf(c.id)}
+                        visitLabel="Buy now"
                         onOpen={() => (isRecipe ? pick(g, c.id) : setSheet(c.id))}
                         onAdd={() => app.add(c.id)}
                         onInc={() => app.bumpProduct(c.id, 1)}

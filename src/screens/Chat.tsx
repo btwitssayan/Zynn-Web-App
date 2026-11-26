@@ -1,19 +1,23 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { useNavigate, useSearchParams } from 'react-router'
 import { ChatBar } from '../components/Bars'
+import { Drawer } from '../components/Drawer'
 import { Icon } from '../components/Icon'
+import { ProductCardV2, type CardKind } from '../components/ProductCardV2'
+import { ProductSheet } from '../components/ProductSheet'
 import ShinyText from '../components/ShinyText'
 import { TopBar } from '../components/TopBar'
 import { BlurFade } from '../components/ui/blur-fade'
 import { useCssVar } from '../hooks/use-css-var'
 import { replyFor } from '../data/chat'
-import { bestOffer, PRODUCTS } from '../data/products'
+import { bestOffer, displayPrice, PRODUCTS, storeLabel } from '../data/products'
 import { inr } from '../lib/format'
 import { useApp } from '../store/AppStore'
 
 interface Msg {
   from: 'me' | 'zynn'
   lines: string[]
+  productIds?: string[]
 }
 
 export default function Chat() {
@@ -24,6 +28,8 @@ export default function Chat() {
   const q = params.get('q')
   const [msgs, setMsgs] = useState<Msg[]>([])
   const [typing, setTyping] = useState(false)
+  const [sheet, setSheet] = useState<string | null>(null)
+  const [menu, setMenu] = useState(false)
   const sentInitial = useRef(false)
   const endRef = useRef<HTMLDivElement>(null)
   const mutColor = useCssVar('--z-mut', '#8e8e93')
@@ -34,7 +40,8 @@ export default function Chat() {
       setMsgs((m) => [...m, { from: 'me', lines: [text] }])
       setTyping(true)
       setTimeout(() => {
-        setMsgs((m) => [...m, { from: 'zynn', lines: replyFor(text, product) }])
+        const reply = replyFor(text, product)
+        setMsgs((m) => [...m, { from: 'zynn', lines: reply.lines, productIds: reply.productIds }])
         setTyping(false)
       }, 900)
     },
@@ -54,13 +61,22 @@ export default function Chat() {
 
   const offer = product && bestOffer(product)
   const last = msgs[msgs.length - 1]
+
+  const kindOf = (id: string): CardKind => {
+    const p = PRODUCTS[id]
+    if (!p) return 'visit'
+    if (p.oos) return 'oos'
+    if (!p.offers.length) return 'visit'
+    if (app.qtyOf(id) > 0) return 'added'
+    return 'buy'
+  }
   const suggestions = product
     ? ['Can I use this with vitamin C?', 'Does it suit oily skin?', 'Cheaper option?']
     : ['Find me a gentle face wash', 'Cheaper option?', 'Is this vegan?']
 
   return (
     <div className="scr pb-32">
-      <TopBar inner />
+      <TopBar inner onMenu={!product ? () => setMenu(true) : undefined} />
       <div className="px-5 pt-3">
         {product && (
           <div className="dk flex items-center gap-3 rounded-[20px] py-2.5 pr-3.5 pl-2.5">
@@ -74,6 +90,11 @@ export default function Chat() {
 
         {!msgs.length && !typing && (
           <div className="mt-7">
+            {!product && (
+              <p className="gr">
+                hey {app.user?.name ?? 'there'} <Icon name="wave" size={15} className="inline-block align-[-2.5px]" />
+              </p>
+            )}
             <p className="h2">{product ? 'Ask about this product' : 'What are you shopping for?'}</p>
             <div className="chips mt-4">
               {suggestions.map((s, i) => (
@@ -100,6 +121,36 @@ export default function Chat() {
                   <p className="t">{l}</p>
                 </BlurFade>
               ))}
+              {!!m.productIds?.length && (
+                <BlurFade delay={m.lines.length * 0.14} direction="up" offset={8}>
+                  <div className="hs -mx-5">
+                    {m.productIds.map((id, pi) => {
+                      const p = PRODUCTS[id]
+                      if (!p) return null
+                      return (
+                        <ProductCardV2
+                          key={id}
+                          index={pi}
+                          title={p.short}
+                          size={p.size}
+                          price={inr(displayPrice(p))}
+                          store={storeLabel(p)}
+                          tag=""
+                          image={p.image}
+                          kind={kindOf(id)}
+                          qty={app.qtyOf(id)}
+                          visitLabel="Buy now"
+                          onOpen={() => setSheet(id)}
+                          onAdd={() => app.add(id)}
+                          onInc={() => app.bumpProduct(id, 1)}
+                          onDec={() => app.bumpProduct(id, -1)}
+                          onVisit={() => setSheet(id)}
+                        />
+                      )
+                    })}
+                  </div>
+                </BlurFade>
+              )}
             </div>
           ),
         )}
@@ -138,6 +189,9 @@ export default function Chat() {
       <div className="dock">
         <ChatBar hints={[product ? `Ask about ${product.short}` : 'Ask Zynn anything']} onSubmit={send} disabled={typing} />
       </div>
+
+      {sheet && <ProductSheet id={sheet} onClose={() => setSheet(null)} />}
+      {menu && <Drawer onClose={() => setMenu(false)} />}
     </div>
   )
 }
